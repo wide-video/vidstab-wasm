@@ -15,7 +15,7 @@ Run `build.sh` directly, or via docker:
 docker run -it -v $(pwd):/vidstab -w /vidstab debian:12.5
 
 apt-get update
-apt-get install -y git python3.11 xz-utils
+apt-get install -y git python3.11 xz-utils cmake
 ln -sf /usr/bin/python3.11 /usr/bin/python
 ```
 

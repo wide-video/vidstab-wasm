@@ -1,4 +1,5 @@
 #include "vid.stab/src/libvidstab.h"
+#include <omp.h>
 
 #define MOD_NAME "vidstab-wasm"
 
@@ -10,6 +11,12 @@ FILE *f;
 int detectInit(int width, int height,
     int shakiness, int accuracy, int stepSize, int virtualTripod,
     double contrastThreshold, int numThreads) {
+
+    // must be <= `-s PTHREAD_POOL_SIZE`
+    numThreads = numThreads < 1 ? 1 : numThreads > 4 ? 4 : numThreads;
+    omp_set_dynamic(0);
+    omp_set_num_threads(numThreads);
+
     if(vs_vector_init(&localMotions, 1024) != VS_OK)
         return 1;
 
@@ -73,7 +80,7 @@ int detectAddFrame(uint8_t* framePtr) {
 int transform(const char* trfFile, int width, int height,
     int smoothing, double zoom, int optZoom, double zoomSpeed,
     int maxShift, double maxAngle, int smoothZoom, VSCamPathAlgo camPathAlgo,
-    int* transformsCountPtr, int* transformsPtr) {
+    double fov, int* transformsCountPtr, int* transformsPtr) {
     VSFrameInfo frameInfo;
     if(!vsFrameInfoInit(&frameInfo, width, height, PF_GRAY8))
         return 1;
@@ -96,6 +103,8 @@ int transform(const char* trfFile, int width, int height,
         transformConfig.smoothZoom = smoothZoom;
     if(camPathAlgo != -1)
         transformConfig.camPathAlgo = camPathAlgo;
+    if(fov != -1)
+        transformConfig.fov = fov;
 
     vs_log_info(MOD_NAME, "Transform Config:");
     vs_log_info(MOD_NAME, "    smoothing: %i\n", transformConfig.smoothing);
@@ -106,6 +115,7 @@ int transform(const char* trfFile, int width, int height,
     vs_log_info(MOD_NAME, "    maxAngle: %f\n", transformConfig.maxAngle);
     vs_log_info(MOD_NAME, "    smoothZoom: %i\n", transformConfig.smoothZoom);
     vs_log_info(MOD_NAME, "    camPathAlgo: %i\n", transformConfig.camPathAlgo);
+	vs_log_info(MOD_NAME, "    fov: %f\n", transformConfig.fov);
 
     if(vsTransformDataInit(&transformData, &transformConfig, &frameInfo, &frameInfo) != VS_OK)
         return 2;
